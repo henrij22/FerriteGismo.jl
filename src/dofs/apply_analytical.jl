@@ -1,12 +1,3 @@
-# ==============================================================================
-# Apply an analytical function to a dof vector
-#
-# Counterpart of `Ferrite.apply_analytical!`. Ferrite evaluates `f` at the (nodal) dof
-# locations, which is only meaningful when a dof equals the field value at a node. The dofs
-# of an `IGADofHandler` are spline control point values, so the analytical function is
-# instead L2-projected onto the spline space of the field.
-# ==============================================================================
-
 """
     apply_analytical!(
         a::AbstractVector, dh::IGADofHandler, fieldname::Symbol,
@@ -57,7 +48,6 @@ function Ferrite.apply_analytical!(
     proj = Ferrite.L2Projector(ip_scalar, grid)
     cv = CellValues(qr, proj.ip, proj.ip_geo; update_gradients = false)
 
-    # Check f once before looping
     first_x = first(getcoordinates(grid, first(cellset)))
     length(f(first_x)) == ncomp ||
         error("length(f(x)) must be equal to dimension of the field ($ncomp)")
@@ -68,7 +58,6 @@ function Ferrite.apply_analytical!(
         coords = getcoordinates(cell)
         vars[cellid(cell)] = [f(spatial_coordinate(cv, q, coords)) for q in 1:getnquadpoints(cv)]
     end
-    # Concretely typed per-cell vectors, which `project` dispatches on
     T = typeof(first(vars[1]))
     projected = Ferrite.project(proj, [convert(Vector{T}, v) for v in vars], qr)
 
