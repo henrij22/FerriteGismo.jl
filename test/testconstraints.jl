@@ -380,3 +380,40 @@ end
     @test_throws "3D vector field" fixEdgeTangent!(dh, ConstraintHandler(dh), :left, (:u, :u))
     @test_throws "already closed" fixEdgeTangent!(dh, close!(ConstraintHandler(dh)), :left, (:u,))
 end
+
+@testitem "apply_analytical! reproduces functions in the spline space" begin
+    geometry = createBSplineSquare(2.0)
+    degreeElevate!(geometry, 1)
+    uniformRefine!(geometry, 2)
+    grid = IGAGrid{2}(geometry)
+    ip = IGAInterpolation{RefQuadrilateral}(TinyGismo.basis(geometry))
+
+    # Scalar field, quadratic polynomial lies in the (degree 2) space
+    dh = IGADofHandler(grid)
+    add!(dh, :u, ip)
+    close!(dh)
+    u = zeros(ndofs(dh))
+    fs(x) = 1 + x[1] + 2x[2] + x[1]^2 + x[1] * x[2]
+    apply_analytical!(u, dh, :u, fs)
+    for x in (Vec(0.3, 0.7), Vec(1.9, 0.1), Vec(1.0, 1.0))
+        # square is [0, 2]^2 with an identity-like parametrization up to scaling
+        ξ = x ./ 2
+        @test interpolate(ip, u, collect(ξ)) ≈ fs(x) atol = 1.0e-10
+    end
+
+    # Vector field with a second field untouched
+    dh2 = IGADofHandler(grid)
+    add!(dh2, :u, ip^2)
+    add!(dh2, :p, ip)
+    close!(dh2)
+    w = fill(-7.0, ndofs(dh2))
+    apply_analytical!(w, dh2, :u, x -> Vec(x[1], x[1] + x[2]))
+    off = fieldOffset(dh2, :p)
+    @test all(w[(off + 1):(off + Int(TinyGismo.size(TinyGismo.basis(geometry))))] .== -7.0)
+    x = Vec(0.5, 1.5)
+    @test interpolate(ip^2, w, collect(x ./ 2); offset = fieldOffset(dh2, :u)) ≈ Vec(x[1], x[1] + x[2]) atol = 1.0e-10
+
+    @test_throws ErrorException apply_analytical!(u, dh, :nope, fs)
+    @test_throws ErrorException apply_analytical!(u, dh, :u, x -> Vec(1.0, 2.0))
+    @test_throws ErrorException apply_analytical!(u, dh, :u, fs, 1:2)
+end

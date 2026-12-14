@@ -35,6 +35,7 @@ hierarchicalSubdomains
 
 ```@docs
 IGADofHandler
+Ferrite.apply_analytical!(::AbstractVector, ::IGADofHandler, ::Symbol, ::Function)
 ```
 
 ## Boundary conditions
