@@ -37,6 +37,7 @@ include("grid/grid.jl")
 # Dofs
 include("dofs/dofhandler.jl")
 include("dofs/constraints.jl")
+include("dofs/apply_analytical.jl")
 
 # Iterators
 include("iterators.jl")
