@@ -33,7 +33,7 @@ end
 
 # `Ferrite.VTKHDFGridFile` always exists (Ferrite declares the type, its functionality lives
 # in Ferrite's VTKHDF extension), so both file types are covered without depending on VTKHDF.
-const VTKFile = Union{VTKGridFile, Ferrite.VTKHDFGridFile}
+const _VTKFile = Union{VTKGridFile, Ferrite.VTKHDFGridFile}
 
 # One method per file type rather than one for their union: Ferrite's own method is
 # `(::VTKGridFile, ::AbstractDofHandler, ...)`, and a union in the first argument would tie
@@ -72,7 +72,7 @@ Write projected quadrature-point data `vals` (the output of `project`) to `vtk` 
 file was opened with.
 """
 function Ferrite.write_projection(
-        vtk::VTKFile, proj::L2ProjectorIGA, vals, name; subdivision::Int = 1
+        vtk::_VTKFile, proj::L2ProjectorIGA, vals, name; subdivision::Int = 1
     )
     data = Ferrite.evaluate_at_grid_nodes(proj, vals; subdivision)
     Ferrite.write_node_data(vtk, data, name)
